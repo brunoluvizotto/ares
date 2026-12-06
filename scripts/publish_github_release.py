@@ -138,8 +138,14 @@ def main() -> None:
         Path("pubspec.yaml").read_text(encoding="utf-8"),
         re.MULTILINE,
     )
-    if match is None or args.tag != f"v{match.group(1)}":
-        raise SystemExit("Release tag must exactly match pubspec.yaml versionName")
+    version_pattern = re.escape(match.group(1)) if match is not None else ""
+    if match is None or re.fullmatch(
+        rf"v{version_pattern}(?:-test\.[1-9]\d*)?", args.tag
+    ) is None:
+        raise SystemExit(
+            "Release tag must match pubspec.yaml versionName, with an optional "
+            "numbered -test.N suffix"
+        )
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if args.target != head:
         raise SystemExit("Release target must match the verified checkout HEAD")
