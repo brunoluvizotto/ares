@@ -389,45 +389,45 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
-## What's new in v5.0.6
+## What's new in v5.2.0
 
-- **Play phone compatibility.** The Google Play phone build no longer advertises
-  Android Auto support. Phone notifications, Reply and Mark as read remain
-  available. Other Android distributions and the separate parked Automotive OS
-  build retain their existing behaviour.
-- This is an Android-only packaging update; Apple and Windows remain on 5.0.5.
+- **Agents.** A new Agents entry in the sidebar lists rooms and agents; a tap
+  opens an agent's chat. Each agent wears the medallion of a Greek god, picked
+  when you create it or from Change avatar. Archived chats moved to More.
+- **Skate.** A one-button skateboard game under More.
+- **Model picker wheel.** Raised keys that slide into a slot at each end of
+  the fan, five models at a time, and a search across every provider's models.
+- **Live widgets.** Widgets in replies run inside the chat on Android, iOS,
+  macOS and Windows, with working scripts, styles and send buttons. On Linux
+  the card opens the widget in your browser.
+- **Context meter.** A thicker starfield bar with its label and percentage
+  inside.
+- **Local Hermes on Windows and Linux.** Ares can install and run Hermes on
+  this computer, with local models, a percentage on every install bar and a
+  small skateboard game for the wait. macOS can connect to a Hermes already
+  running on the Mac.
 
-See [5.0.6 release notes](docs/releases/5.0.6.md).
+See [5.2.0 release notes](docs/releases/5.2.0.md).
 
-## What's new in v5.0.5
+## What's new in v5.1.2
 
-- **Always-on chat context meter (Classic and NextGen).** A persistent live
-  context meter stays near the composer in both interfaces, showing live
-  context-window usage as a percentage (never cumulative billing tokens) with
-  active theme colour bands (green under 65%, amber from 65%, red from 90%),
-  `~` for estimates and `—` when unavailable. Tap the meter to expand or fold
-  the category breakdown. Polling is bounded, purely observational on existing
-  sessions, and fenced against stale session, profile and socket replies.
-- **Optional mobile-push server companion compatibility.** The optional
-  self-hosted `mobile-push` server companion (installed separately on your
-  Hermes host) now works with older supported FastAPI versions
-  (`fastapi>=0.133.1,<1`), handles SQLite peer-worker lock contention quietly,
-  and survives codeless `OperationalError` exceptions without killing its
-  outbox worker.
+- **Thinking-effort slider.** Dragging the slider in the model picker to either
+  end no longer replaces the picker with a grey box.
+- **Every platform.** Android and iOS also get the 5.1.1 link fixes below.
 
-See [5.0.5 release notes](docs/releases/5.0.5.md).
+See [5.1.2 release notes](docs/releases/5.1.2.md).
 
-## What's new in v5.0.4
+## What's new in v5.1.1
 
-- **Switch server profiles directly.** On Dashboard-backed single-login hosts
-  that list profiles, use the **Server profile** picker in Classic and NextGen
-  to switch profiles on one saved connection without duplicating connections or
-  changing the server's global CLI default. Drafts, pins, projects, unread
-  state and turn recovery stay isolated per profile, while running turns and
-  notification origins are preserved. Legacy API-key-only servers continue
-  working unchanged.
+- **Links in replies.** A link to a file Hermes wrote (`sandbox:/path`) now
+  opens inside Ares. Before, Windows asked you to "get an app to open this
+  'sandbox' link" and macOS and Linux did nothing.
+- **Email and phone links** (`mailto:`, `tel:`) open in your mail and phone
+  apps. Links with any other scheme do nothing.
+- 5.1.1 was a desktop release (macOS, Windows, Linux). Android and iOS get
+  these fixes in 5.1.2.
 
-See [5.0.4 release notes](docs/releases/5.0.4.md).
+See [5.1.1 release notes](docs/releases/5.1.1.md).
 
 ## Features
 

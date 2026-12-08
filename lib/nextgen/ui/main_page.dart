@@ -1,4 +1,5 @@
 // The NextGen main screen: the sidebar drawer beside one open chat.
+import '../../core/services/connector_push.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
@@ -28,6 +29,7 @@ import 'capabilities_page.dart';
 import 'brand.dart';
 import 'chat_view.dart';
 import 'insights_page.dart';
+import '../../core/screens/bots_screen.dart';
 import 'more_page.dart';
 import 'nextgen_scope.dart';
 import 'scheduled_page.dart';
@@ -808,6 +810,19 @@ class _NgMainPageState extends State<_NgMainContent>
       );
       return;
     }
+    if (ConnectorPush.instance.state.value.deliversRepliesFor(
+      chat.gateway.connection.id,
+    )) {
+      // hermes-mobile-app-connector pushes this reply from the server, even
+      // when this socket is asleep; one notification, not two.
+      TurnNotificationService.recordAttempt(
+        'reply',
+        label,
+        'skipped',
+        detail: 'server push delivers replies',
+      );
+      return;
+    }
     final stored = chat.storedId;
     final reply = chat.items.whereType<NgAssistantItem>().lastOrNull;
     var text = reply?.text.trim() ?? '';
@@ -995,6 +1010,12 @@ class _NgMainPageState extends State<_NgMainContent>
           keywords: const ['skills', 'plugins', 'mcp', 'tools'],
         ),
         PaletteAction(
+          id: 'nav-agents',
+          label: ngL.ng_agents,
+          icon: Icons.smart_toy_outlined,
+          keywords: const ['agents', 'bots', 'rooms', 'routines', 'avatar'],
+        ),
+        PaletteAction(
           id: 'nav-archived',
           label: ngL.ng_archived_chats,
           icon: Icons.archive_outlined,
@@ -1063,6 +1084,8 @@ class _NgMainPageState extends State<_NgMainContent>
             _go(NgDestination.insights);
           case 'nav-capabilities':
             _go(NgDestination.capabilities);
+          case 'nav-agents':
+            _go(NgDestination.agents);
           case 'nav-archived':
             _go(NgDestination.archived);
           case 'nav-more':
@@ -1129,6 +1152,8 @@ class _NgMainPageState extends State<_NgMainContent>
             path == '/plugins' ||
             path == '/mcp') {
           _go(NgDestination.capabilities);
+        } else if (path == '/agents' || path == '/bots') {
+          _go(NgDestination.agents);
         } else if (path == '/archived') {
           _go(NgDestination.archived);
         } else if (path == '/more' || path == '/projects') {
@@ -1217,6 +1242,14 @@ class _NgMainPageState extends State<_NgMainContent>
       NgDestination.insights => const NgInsightsPage(),
       NgDestination.capabilities => const NgCapabilitiesPage(),
       NgDestination.archived => NgArchivedPage(onOpenSession: _open),
+      NgDestination.agents => () {
+        final scope = NgScope.of(context);
+        return BotsScreen(
+          owner: scope.gateway.workspace,
+          route: scope.gateway.workspace.route(),
+          connection: scope.connection,
+        );
+      }(),
       NgDestination.more => NgMorePage(
         onOpenSession: _open,
         onNewProjectChat: _newProjectChat,

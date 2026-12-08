@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/desktop_gateway_client.dart';
+import '../../core/services/desktop_local_runtime/desktop_local_runtime_config.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/services/remote_files_client.dart';
@@ -84,12 +85,17 @@ class NgServerRequest {
 }
 
 class NextGenGateway extends ChangeNotifier {
-  NextGenGateway(this.connection, {DashboardClient? dashboard})
-    : url = GatewayUrl.parse(
-        connection.singleLoginUrl ??
-            DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
-      ),
-      dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
+  NextGenGateway(
+    this.connection, {
+    DashboardClient? dashboard,
+    bool? desktopLocalTokenWs,
+  }) : _desktopLocalTokenWs =
+           desktopLocalTokenWs ?? isDesktopLocalRuntimeEnabled,
+       url = GatewayUrl.parse(
+         connection.singleLoginUrl ??
+             DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
+       ),
+       dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
     // NextGen reads chats from the dashboard for every connection, so stored
     // ids always match the ones its `/api/ws` socket resumes.
     api = DashboardApiClient.withDashboard(this.dashboard, profile: profile);
@@ -107,6 +113,8 @@ class NextGenGateway extends ChangeNotifier {
     );
     SystemSleepGate.instance.addListener(_onSystemSleep);
   }
+
+  final bool _desktopLocalTokenWs;
 
   /// The socket was stopped because the computer slept or the session
   /// locked; it restarts when [SystemSleepGate] clears. Open chats resume
@@ -607,6 +615,9 @@ class NextGenGateway extends ChangeNotifier {
     'vault.unlock_prompt',
     'vault.code',
     'vault.save_login',
+    // Client-executed tools (phone use): answered by PhoneToolRequestBroker
+    // through the owning chat; only sent to clients that declared them.
+    'client.tool',
   };
 
   void _set(NgConnectionState next) {
@@ -618,13 +629,59 @@ class NextGenGateway extends ChangeNotifier {
   /// Starts keeping the socket alive. Safe to call repeatedly. While the
   /// computer sleeps or the session is locked it waits for the wake.
   void start() {
-    if (_running || _disposed) return;
+    if (_running || _disposed || _localRuntimeRecovery) return;
     if (SystemSleepGate.instance.value) {
       _pausedForSleep = true;
       return;
     }
     _running = true;
     unawaited(_loop());
+  }
+
+  /// Set by the app root for the on-device account. A user Retry must first
+  /// verify (and if needed restart) the local runtime: redialing the dead
+  /// loopback port of a runtime Android stopped/froze can never recover.
+  void Function()? onLocalRuntimeRetry;
+
+  /// User-initiated Retry (connection banner). Remote accounts, and local
+  /// ones without a recovery owner, keep plain transport [retry].
+  void requestRetry() {
+    final hook = onLocalRuntimeRetry;
+    if (!_disposed && connection.isLocalDevice && hook != null) {
+      hook();
+      return;
+    }
+    retry();
+  }
+
+  bool _localRuntimeRecovery = false;
+
+  /// True while the app root is restarting the on-device runtime for this
+  /// gateway; the socket loop is parked and does not redial.
+  bool get localRuntimeRecovering => _localRuntimeRecovery;
+
+  /// Parks the socket loop while the local runtime is (re)started, showing
+  /// [status]. Waiters fail exactly as on a dropped connection; nothing that
+  /// was in flight is resent.
+  void beginLocalRuntimeRecovery(String status) {
+    if (_disposed || !connection.isLocalDevice) return;
+    _localRuntimeRecovery = true;
+    stop();
+    _set(NgConnectionState(NgConnectionPhase.connecting, reason: status));
+  }
+
+  /// Ends [beginLocalRuntimeRecovery]: reconnects to the same verified
+  /// endpoint, or shows [failure] with Retry available.
+  void endLocalRuntimeRecovery({String? failure}) {
+    if (!_localRuntimeRecovery || _disposed) return;
+    _localRuntimeRecovery = false;
+    if (failure != null) {
+      _fail(failure);
+      return;
+    }
+    _attempt = 0;
+    _ticketRejections = 0;
+    start();
   }
 
   /// Skips the current backoff wait, or restarts after a failure.
@@ -668,13 +725,17 @@ class NextGenGateway extends ChangeNotifier {
       _set(NgConnectionState(NgConnectionPhase.connecting, attempt: _attempt));
       WsClient? client;
       try {
-        // A deployment-token connection authenticates the upgrade with
-        // `?token=` exactly as Hermes Desktop does; loopback gateways cannot
-        // mint `POST /api/auth/ws-ticket` tickets. Everything else spends a
-        // single-use ticket in the subprotocol.
+        // A remote deployment-token connection (and desktop's managed
+        // loopback `hermes serve`, which runs without a gated auth session)
+        // authenticates `/api/ws` with its session token. Android's embedded
+        // mobile ASGI wrapper mints single-use subprotocol tickets over
+        // `POST /api/auth/ws-ticket` (no query-string token).
         final deploymentToken = dashboard.deploymentToken;
+        final useSubprotocolTicket =
+            deploymentToken == null ||
+            (connection.isLocalDevice && !_desktopLocalTokenWs);
         String? ticket;
-        if (deploymentToken == null) {
+        if (useSubprotocolTicket) {
           try {
             ticket = await _mintTicket();
           } on DashboardHttpException catch (e) {
@@ -688,7 +749,7 @@ class NextGenGateway extends ChangeNotifier {
           if (ticket == null) return;
         }
         if (!_running || _disposed) return;
-        client = deploymentToken != null
+        client = !useSubprotocolTicket
             ? WsClient(
                 dashboard.baseUrl,
                 token: deploymentToken,

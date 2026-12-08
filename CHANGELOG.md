@@ -21,6 +21,122 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.2.0] - 2026-12-08
+
+Release `5.2.0+6021` for Android, iOS, macOS, Windows and Linux. It replaces
+5.1.3, which was prepared but never published.
+
+### Added
+- **Agents.** The sidebar has an Agents entry where Archived was (Archived
+  chats are now under More). It lists rooms and agents in flat rows; a tap
+  opens an agent's chat, and a long press or the row menu opens its details.
+  On a wide window the roster, the chat and the agent's overview (with its
+  routines) sit side by side.
+- **God medallions.** An agent without a picture of its own is drawn as one
+  of fourteen Greek gods, in the theme colour or mono, with an embossed border
+  that carries the god's motif. The god is picked in the New agent form or
+  from **Change avatar**, is suggested from the agent's title, and is stored
+  on the agent's profile so other devices draw the same one. An uploaded
+  picture still wins.
+- **Skate under More.** The skateboard game opens in a small floating window
+  over the current screen, near the bottom on a phone.
+- **Local Hermes on Windows and Linux.** Ares can install the official Hermes
+  Agent into its own private folder, run it on loopback and connect to it:
+  **Run Hermes on this computer** when adding a connection, and **Hermes on
+  this computer** in Settings, which also manages local models (hardware fit,
+  downloads, the model server). Nothing in an existing `~/.hermes` or
+  `%LOCALAPPDATA%\hermes` is read or changed. On Linux the installer needs the
+  distro's `libatomic1` package, and Ares says so when it is missing.
+- **Small models on the desktop.** The four models the phone app offers are
+  listed under Local models and download through Hermes.
+- **A skateboard game for the wait.** A one-button pixel game sits under the
+  install and download bars: tap, click or press Space to jump.
+- **Connect to Hermes on this Mac.** The macOS build looks for a Hermes
+  dashboard already running on port 9119 and fills in the connection. The Mac
+  App Store sandbox does not allow Ares to install or run Hermes itself.
+- **Model search on the wheel.** A magnifying glass in the picker header
+  searches every provider's models. Results appear as wedges carrying the
+  provider's logo and the model name.
+- **Live widgets.** A `::preview` widget in a reply now runs in a sandboxed
+  web view inside the chat on Android, iOS, macOS and Windows: its scripts and
+  styles work, it takes the app's theme colours, sizes itself to its content,
+  and its send buttons post to the chat after a tap. Linux has no web view, so
+  the card there opens the widget, sandboxed, in the default browser.
+
+### Changed
+- **Model picker wheel.** Wedges are raised keys with a side wall, shadow and
+  embossed rim, and they slide into a slot at each end of the fan instead of
+  fading out. A provider with five or more models shows five wedges. The hub
+  and the current-model key share the style, and tapping the current-model key
+  turns the wheel back to the model the chat is using.
+- **Composer model button** is a glass pill.
+- **Install and download bars** use the context meter's style and show a
+  percentage: exact for downloads, estimated from the installer's stages for
+  the Hermes install.
+- Text that said "this phone" on a computer now says "this PC" or "this Mac".
+- **Context meter** is a 24 px bar with the thinking-effort slider's moving
+  starfield in the meter's own green, amber and red. The word Context and the
+  percentage sit inside the bar. It is still while usage is unknown or when
+  the system asks for reduced motion.
+- Model labels drop a catalogue path prefix such as `models/`, and shrink
+  before they truncate.
+
+### Dependencies
+- Adds `webview_flutter` 4.14.1 (BSD-3-Clause) and `webview_windows` 0.4.0
+  (BSD-3-Clause, uses the system WebView2 runtime).
+
+## [5.1.2] - 2026-12-08
+
+Patch `5.1.2+6012` for Android, iOS, macOS, Windows and Linux. It carries the
+5.1.1 link fixes, which Android and iOS did not have yet.
+
+### Fixed
+- **Thinking-effort slider.** Dragging the slider in the model picker towards
+  either end threw a range error on the frames just short of the end. Release
+  builds drew that as a grey box over the picker, and the box swallowed the
+  rest of the drag. The slider now stays in place at every position.
+
+## [5.1.1] - 2026-12-08
+
+Desktop patch `5.1.1+6011` for macOS, Windows and Linux. Android and iOS stay
+on 5.1.0; the fix reaches them with their next release.
+
+### Fixed
+- **File links in replies.** `sandbox:/path` links to a file on the Hermes host
+  open in the in-app file preview. Windows no longer offers to "get an app to
+  open this 'sandbox' link".
+- **Link schemes.** Chat replies open `http`, `https`, `mailto` and `tel` links
+  only. Every other scheme is inert instead of being handed to the system.
+
+## [5.1.0] - 2026-12-08
+
+NextGen-only release `5.1.0+6010` for Android, iOS, macOS, Windows and Linux.
+
+### Removed
+- **Classic UI.** The Classic interface, shell, chooser and mode split are
+  removed. Settings migrate to NextGen on first launch.
+
+### Added
+- **Model picker wheel** with provider and model stages, wrapping labels, an
+  accent-glow focused wedge and stepwise back navigation.
+- **Thinking slider** at double height with a seamless parallax starfield.
+- **Hermes Mobile connector push** (Android) through the Ares relay.
+- **On-device Hermes** (separate Android arm64 APK): embedded Hermes runtime,
+  local llama.cpp models including Qwen4 Tarkh with native MTP, MiniCPM5 and
+  Inkling, and embedded Tailscale.
+- **Linux** x86_64 tarball and AppImage on GitHub releases.
+- Composer generation-speed meter with per-session model averages.
+
+### Changed
+- One consolidated, left-aligned Notifications page without Classic duplicates.
+
+### Fixed
+- Device and browser OAuth sign-in completion across restarts and endpoint
+  rotation.
+- Dictation uses the selected voice locale (#423).
+- Android Dart transports trust user-installed CAs (#417).
+- Linux launcher icon and inline video preview gating (#448, #450).
+
 ## [5.0.6] - 2026-12-05
 
 Android-only patch `5.0.6+5006` for Play phone packaging compliance. No Apple

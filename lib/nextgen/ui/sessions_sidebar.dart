@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n/l10n.dart';
+import '../../core/models/hermes_project.dart';
 import '../../core/models/session.dart';
 import '../../core/models/session_search_hit.dart';
 import '../../core/services/session_search_projection.dart';
@@ -17,6 +19,7 @@ import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/server_profile_switcher.dart';
 import '../../core/utils/session_sources.dart';
 import '../../core/widgets/copy_session_id.dart';
+import '../../core/widgets/new_chat_sheet.dart' show ProjectPickerSheet;
 import '../../core/widgets/server_profile_sheet.dart';
 import '../../core/widgets/session_organisation.dart';
 import '../data/seen_chats.dart';
@@ -37,6 +40,7 @@ enum NgDestination {
   insights,
   capabilities,
   archived,
+  agents,
   more,
   settings,
 }
@@ -637,6 +641,12 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           danger: false,
         ),
       (
+        value: 'moveToProject',
+        icon: Icons.folder_outlined,
+        label: context.l10n.move_to_project,
+        danger: false,
+      ),
+      (
         value: 'rename',
         icon: Icons.edit_outlined,
         label: ngL.ng_rename,
@@ -779,6 +789,34 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           if (!currentOwner()) return;
           widget.model.replace(s.withPinned(pinned));
           await widget.model.refresh();
+        case 'moveToProject':
+          final scope = widget.model.scope;
+          final repo = scope.gateway.projects(scope.prefs).repository;
+          if (repo.current.projects.isEmpty) {
+            await repo.refresh();
+          }
+          if (!currentOwner()) return;
+          final activeProjects = repo.current.projects
+              .where((p) => !p.archived)
+              .toList();
+          if (activeProjects.isEmpty) {
+            if (mounted) ngToast(context, context.l10n.no_projects_yet);
+            return;
+          }
+          if (!mounted || !currentOwner()) return;
+          final picked = await showModalBottomSheet<HermesProject>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => ProjectPickerSheet(projects: activeProjects),
+          );
+          if (picked == null || !currentOwner()) return;
+          final reason = await repo.moveSessionToProject(
+            s.id,
+            picked.id,
+            storedSessionKey: scope.gateway.storedIdFor(s.id),
+          );
+          if (!mounted || !currentOwner()) return;
+          ngToast(context, reason ?? picked.name);
         case 'rename':
           final title = await ngPromptText(
             context,
@@ -1081,11 +1119,8 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         ),
         Row(
           children: [
-            tile(
-              Icons.archive_outlined,
-              ngL.ng_archived,
-              NgDestination.archived,
-            ),
+            // Archived chats live under More; this slot opens the agents.
+            tile(Icons.smart_toy_outlined, ngL.ng_agents, NgDestination.agents),
             tile(Icons.apps, ngL.ng_more, NgDestination.more),
             tile(
               Icons.settings_outlined,
