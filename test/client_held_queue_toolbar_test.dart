@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,6 +122,8 @@ void main() {
   testWidgets('NextGen empty Enter and row send lift a park once', (
     tester,
   ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
     final calls = <Map<String, dynamic>>[];
     final gateway = _Gateway((method, params) async {
       calls.add({'method': method, ...params});
@@ -172,6 +175,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     await tester.pump();
+    debugDefaultTargetPlatformOverride = null;
     expect(
       calls.where((call) => call['method'] == 'prompt.submit').single['text'],
       'first',
@@ -181,6 +185,8 @@ void main() {
   testWidgets('NextGen empty Enter while busy admits the head once', (
     tester,
   ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
     final calls = <Map<String, dynamic>>[];
     final gateway = _Gateway((method, params) async {
       calls.add({'method': method, ...params});
@@ -207,6 +213,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
+    debugDefaultTargetPlatformOverride = null;
     expect(calls.where((call) => call['method'] == 'prompt.submit'), isEmpty);
     expect(chat.localQueuePaused, isFalse);
     expect(chat.queued.first.text, 'head');
@@ -311,6 +318,8 @@ void main() {
   testWidgets('Classic empty Enter while busy admits the head once', (
     tester,
   ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+
     final client = _RestStreams();
     await _pumpClassic(tester, client);
     await tester.enterText(
@@ -331,6 +340,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _pump(tester);
+    debugDefaultTargetPlatformOverride = null;
     expect(client.prompts, hasLength(2));
     expect(
       client.prompts.where((prompt) => jsonEncode(prompt).contains('later')),
